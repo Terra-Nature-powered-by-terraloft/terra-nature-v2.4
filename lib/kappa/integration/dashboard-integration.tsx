@@ -207,9 +207,6 @@ export function KappaDashboardWidget({
           animation: isProcessing ? 'pulse 1s infinite' : 'none',
           zIndex: 1000,
           transition: 'all 0.2s ease',
-          '&:hover': {
-            transform: 'scale(1.1)',
-          },
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.transform = 'scale(1.1)';
