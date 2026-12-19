@@ -22,9 +22,16 @@ export class KappaClient {
   private debug: boolean;
 
   constructor(config?: Partial<KappaConfig>) {
-    this.baseUrl = config?.api_url || process.env.NEXT_PUBLIC_KAPPA_API_URL || "http://localhost:8000";
-    this.enabled = config?.enabled !== false && process.env.NEXT_PUBLIC_KAPPA_ENABLED !== "false";
+    const development = process.env.NODE_ENV === 'development';
+    this.baseUrl = config?.api_url || process.env.NEXT_PUBLIC_KAPPA_API_URL || (development ? 'http://localhost:8000' : '');
+    this.enabled = config?.enabled !== false && Boolean(this.baseUrl) &&
+      (development ? process.env.NEXT_PUBLIC_KAPPA_ENABLED !== 'false' : false);
     this.debug = config?.debug || process.env.NODE_ENV === "development";
+  }
+
+  private fetchEnabled(url: string, options: RequestInit): Promise<Response> {
+    if (!this.enabled) return Promise.reject(new Error('Kappa is disabled'));
+    return fetch(url, options);
   }
 
   private async request<T>(
@@ -58,7 +65,7 @@ export class KappaClient {
         fetchOptions.body = JSON.stringify(body);
       }
 
-      const response = await fetch(url, fetchOptions);
+      const response = await this.fetchEnabled(url, fetchOptions);
 
       if (!response.ok) {
         let error: ErrorResponse | string;
@@ -127,7 +134,7 @@ export class KappaClient {
     }
 
     try {
-      const response = await fetch(url, {
+      const response = await this.fetchEnabled(url, {
         method: "POST",
         body: formData,
       });
@@ -172,7 +179,7 @@ export class KappaClient {
     }
 
     try {
-      const response = await fetch(url, {
+      const response = await this.fetchEnabled(url, {
         method: "POST",
         body: formData,
       });
@@ -214,7 +221,7 @@ export class KappaClient {
     }
 
     try {
-      const response = await fetch(url, { method: "GET" });
+      const response = await this.fetchEnabled(url, { method: "GET" });
 
       if (!response.ok) {
         throw new Error(`Kappa ${response.status}: ${response.statusText}`);
@@ -249,7 +256,7 @@ export class KappaClient {
     }
 
     try {
-      const response = await fetch(url, { method: "GET" });
+      const response = await this.fetchEnabled(url, { method: "GET" });
 
       if (!response.ok) {
         throw new Error(`Kappa ${response.status}: ${response.statusText}`);
@@ -278,7 +285,7 @@ export class KappaClient {
     }
 
     try {
-      const response = await fetch(url, { method: "GET" });
+      const response = await this.fetchEnabled(url, { method: "GET" });
 
       if (!response.ok) {
         throw new Error(`Kappa ${response.status}: ${response.statusText}`);
@@ -314,7 +321,7 @@ export class KappaClient {
     }
 
     try {
-      const response = await fetch(url, { method: "GET" });
+      const response = await this.fetchEnabled(url, { method: "GET" });
 
       if (!response.ok) {
         throw new Error(`Kappa ${response.status}: ${response.statusText}`);

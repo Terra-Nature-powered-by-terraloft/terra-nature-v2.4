@@ -7,7 +7,7 @@
 
 import { useState, useCallback, useRef } from 'react';
 import { KappaClient } from '@/lib/kappa/client';
-import { QueryResponse, ValidationResponse, HealthResponse } from '@/lib/kappa/types';
+import { KappaExpertMode, ValidationResponse } from '@/lib/kappa/types';
 
 export interface KappaOrbState {
   isListening: boolean;
@@ -42,7 +42,7 @@ export function useKappaOrb(): UseKappaOrbReturn {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const clientRef = useRef<KappaClient>(
-    new KappaClient(process.env.NEXT_PUBLIC_KAPPA_API_URL || 'http://localhost:8000')
+    new KappaClient()
   );
 
   const query = useCallback(
@@ -50,7 +50,9 @@ export function useKappaOrb(): UseKappaOrbReturn {
       setState((s) => ({ ...s, isProcessing: true, error: null }));
       try {
         setState((s) => ({ ...s, lastQuery: text }));
-        const response = await clientRef.current.query(text, mode);
+        const modes: readonly string[] = ['default', 'cto', 'mrv', 'bank', 'funding', 'industrial', 'ip', 'communication', 'professorale', 'business'];
+        if (!modes.includes(mode)) throw new Error('Unsupported expert mode');
+        const response = await clientRef.current.query({ text, mode: mode as KappaExpertMode });
         setState((s) => ({ ...s, response: response.response, isProcessing: false }));
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
@@ -62,6 +64,7 @@ export function useKappaOrb(): UseKappaOrbReturn {
 
   const startListening = useCallback(async () => {
     try {
+      if (!clientRef.current.isEnabled()) throw new Error('Kappa is disabled');
       setState((s) => ({ ...s, isListening: true, error: null }));
       audioChunksRef.current = [];
 
@@ -96,19 +99,7 @@ export function useKappaOrb(): UseKappaOrbReturn {
   const transcribeAudio = useCallback(async (audioBlob: Blob) => {
     setState((s) => ({ ...s, isProcessing: true }));
     try {
-      const formData = new FormData();
-      formData.append('audio', audioBlob, 'audio.wav');
-
-      const response = await fetch('/api/kappa/listen', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
-      const data = await response.json();
+      const data = await clientRef.current.transcribeAudio(audioBlob);
       await query(data.text);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -120,7 +111,7 @@ export function useKappaOrb(): UseKappaOrbReturn {
     async (statement: string, modes: string[] = ['default']) => {
       setState((s) => ({ ...s, isProcessing: true, error: null }));
       try {
-        const response = await clientRef.current.validate(statement, modes);
+        const response = await clientRef.current.validate({ statement, modes });
         setState((s) => ({
           ...s,
           validationResult: response,

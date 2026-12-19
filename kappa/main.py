@@ -21,6 +21,7 @@ import json
 from .config import config
 from .utils.logging import logger, setup_logging
 from .api.routes import router as kappa_router
+from .utils.deployment_guard import production_denial
 
 # Initialize logging
 setup_logging()
@@ -50,6 +51,9 @@ app = FastAPI(
     description="Lokaler projektgebundener Expertenassistent für Terra Nature powered by Terraloft",
     version="0.1.0-phase1",
     lifespan=lifespan,
+    docs_url=None if config.environment == 'production' else '/docs',
+    redoc_url=None if config.environment == 'production' else '/redoc',
+    openapi_url=None if config.environment == 'production' else '/openapi.json',
 )
 
 # === MIDDLEWARE ===
@@ -57,7 +61,7 @@ app = FastAPI(
 # CORS for local development
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:8000", "127.0.0.1"],
+    allow_origins=[] if config.environment == "production" else ["http://localhost:3000", "http://127.0.0.1:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -66,6 +70,9 @@ app.add_middleware(
 # Request logging middleware
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
+    denial = production_denial(config.environment, request.method, request.url.path)
+    if denial is not None:
+        return JSONResponse(status_code=denial, content={'error': 'Kappa unavailable in production'})
     """Log all HTTP requests"""
     logger.info(
         "http_request",
@@ -102,6 +109,12 @@ async def general_exception_handler(request: Request, exc: Exception):
         }
     )
 
+# === Minimal liveness endpoint (no project information) ===
+
+@app.get("/healthz", include_in_schema=False)
+async def healthz():
+    return {"status": "ok"}
+
 # === ROOT ENDPOINT ===
 
 @app.get("/")
@@ -129,7 +142,7 @@ if __name__ == "__main__":
     )
 
     uvicorn.run(
-        "main:app",
+        "kappa.main:app",
         host=config.host,
         port=config.port,
         reload=config.debug,

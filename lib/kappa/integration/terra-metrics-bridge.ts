@@ -65,12 +65,12 @@ export function formatMetricContextForKappa(metric: MetricSample | null): string
   }
 
   return `
-Aktuelle Terra Nature Metriken (${ctx.timestamp}):
+Terra Nature Demo-Metriken (${ctx.timestamp}); Herkunft nicht als reale Messung verifiziert:
 - Stromverbrauch: ${ctx.current_energy_kWh} kWh
 - Wärmeerzeugung: ${ctx.current_heat_kWh} kWh
 - Leistung: ${ctx.current_power_kW} kW
 - Effizienz: ${ctx.efficiency_percent}%
-- CO₂-Kompensation: ${ctx.co2_compensation_kg} kg
+- Rechnerischer CO₂-Demowert (kein MRV-Nachweis): ${ctx.co2_compensation_kg} kg
 - Gerät: ${ctx.device_id}
   `.trim();
 }
@@ -174,7 +174,7 @@ export function generateMetricStatement(metric: MetricSample, context: string = 
   const ctx = extractMetricContext(metric);
   const efficiency = ctx.efficiency_percent || 0;
 
-  let statement = `Das System produziert ${ctx.current_heat_kWh} kWh Wärme bei ${ctx.current_energy_kWh} kWh Stromverbrauch, was einer Effizienz von ${efficiency.toFixed(1)}% entspricht.`;
+  let statement = `SIMULATION / unbestätigte Daten: Das System produziert ${ctx.current_heat_kWh} kWh Wärme bei ${ctx.current_energy_kWh} kWh Stromverbrauch, was einer Effizienz von ${efficiency.toFixed(1)}% entspricht.`;
 
   if (context) {
     statement += ` Im Kontext: ${context}`;

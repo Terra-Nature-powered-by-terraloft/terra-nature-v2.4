@@ -16,68 +16,9 @@ export interface ScreenshotOptions {
 export async function captureScreenshot(
   options: ScreenshotOptions = {}
 ): Promise<string> {
-  const {
-    quality = 0.8,
-    format = 'png',
-    scale = 1.0,
-    targetElement = document.documentElement,
-  } = options;
-
-  try {
-    // Import html2canvas dynamically to avoid build-time dependency
-    const html2canvas = await import('html2canvas').then((m) => m.default);
-
-    const canvas = await html2canvas(targetElement, {
-      scale,
-      logging: false,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: '#ffffff',
-    });
-
-    return canvasToBase64(canvas, format, quality);
-  } catch (error) {
-    // Fallback to Canvas API if html2canvas fails
-    return canvasScreenshot(targetElement, format, quality);
-  }
-}
-
-/**
- * Capture screenshot using Canvas API (simpler but less accurate)
- */
-async function canvasScreenshot(
-  element: HTMLElement,
-  format: 'png' | 'jpeg' | 'webp',
-  quality: number
-): Promise<string> {
-  try {
-    // Create canvas from current viewport
-    const canvas = await html2canvasBasic(element);
-    return canvasToBase64(canvas, format, quality);
-  } catch (error) {
-    throw new Error(`Screenshot capture failed: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
-
-/**
- * Minimal canvas screenshot implementation
- */
-async function html2canvasBasic(element: HTMLElement): Promise<HTMLCanvasElement> {
-  const rect = element.getBoundingClientRect();
-  const canvas = document.createElement('canvas');
-  canvas.width = rect.width;
-  canvas.height = rect.height;
-
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Cannot get canvas context');
-  }
-
-  // This is a simplified version - ideally use html2canvas library
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  return canvas;
+  // No DOM capture dependency is bundled. Never return a fabricated screenshot.
+  void options;
+  throw new Error('Screenshot capture is not available in this build');
 }
 
 /**

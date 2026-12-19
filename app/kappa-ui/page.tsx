@@ -4,6 +4,7 @@
  */
 
 import KappaOrbWidget from '@/components/KappaOrbWidget';
+import { notFound } from 'next/navigation';
 
 export const metadata = {
   title: 'Kappa Orb - Terra Nature Expert Assistant',
@@ -11,6 +12,7 @@ export const metadata = {
 };
 
 export default function KappaOrbPage() {
+  if (process.env.NODE_ENV !== 'development' || process.env.NEXT_PUBLIC_KAPPA_ENABLED === 'false') notFound();
   return (
     <div
       style={{

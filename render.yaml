@@ -1,0 +1,23 @@
+# Review blueprint only. Do not approve/apply until all validation gates pass.
+# Public synthetic demo only. No databases, workers, disks or Kappa backend.
+previews:
+  generation: 'off'
+services:
+  - type: web
+    name: terranature-demo-staging
+    runtime: node
+    repo: https://github.com/Terra-Nature-powered-by-terraloft/terra-nature-v2.4
+    branch: terra-render-staging
+    region: frankfurt
+    plan: free
+    autoDeployTrigger: 'off'
+    buildCommand: HUSKY=0 npm ci && npm run build
+    startCommand: npm start -- --hostname 0.0.0.0 --port "$PORT"
+    healthCheckPath: /api/healthz
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NEXT_PUBLIC_KAPPA_ENABLED
+        value: 'false'
+      - key: NEXT_TELEMETRY_DISABLED
+        value: '1'

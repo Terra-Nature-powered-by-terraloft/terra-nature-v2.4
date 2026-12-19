@@ -7,6 +7,8 @@ export interface MetricSample {
   timestamp: string;
   /** Device identifier */
   device_id: string;
+  /** Explicit provenance for synthetic samples; absent is not verified. */
+  data_origin?: 'simulation';
   /** Energy consumption in kWh */
   energy_kWh: number;
   /** Heat generation in kWh */
@@ -24,7 +26,10 @@ export interface JsonlRecord {
   energy_kWh: number;
   /** Heat generation in kWh */
   heat_kWh: number;
-  /** SHA-256 proof hash for data integrity */
+  /** Synthetic-record provenance and hash scheme, not industrial MRV. */
+  data_origin: 'simulation';
+  hash_scheme: 'terra-demo-v1';
+  /** SHA-256 of the canonical synthetic payload */
   proof_id: string;
 }
 

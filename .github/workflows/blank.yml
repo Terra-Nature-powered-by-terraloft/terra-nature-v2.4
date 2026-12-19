@@ -1,59 +1,87 @@
-# This is a basic workflow to help you get started with Actions
-
 name: CI
-
-# Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the "main" branch
-  push:
-    branches: [ "main" ]
   pull_request:
-    branches: [ "main" ]
-
-  # Allows you to run this workflow manually from the Actions tab
+    branches: [main]
+  push:
+    branches: [main, terra-render-staging]
   workflow_dispatch:
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+permissions:
+  contents: read
+
 jobs:
-  # This workflow contains a single job called "build"
-  build:
-    # The type of runner that the job will run on
+  frontend:
     runs-on: ubuntu-latest
-
-    # Steps represent a sequence of tasks that will be executed as part of the job
+    timeout-minutes: 15
+    env:
+      HUSKY: '0'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_KAPPA_ENABLED: 'false'
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: dependencies
+        run: npm ci
+      - name: Node regression tests
+        if: always() && steps.dependencies.outcome == 'success'
+        run: node --test tests/*.js
+      - name: TypeScript validation
+        if: always() && steps.dependencies.outcome == 'success'
+        run: npx --no-install tsc --noEmit
+      - name: Production build
+        id: build
+        if: always() && steps.dependencies.outcome == 'success'
+        run: npm run build
+      - name: Local HTTP smoke test
+        if: always() && steps.build.outcome == 'success'
+        run: node tests/smoke_sprint01.mjs
+      - name: npm dependency audit (including development)
+        if: always() && steps.dependencies.outcome == 'success'
+        run: npm audit --audit-level=high
 
-      # Runs a single command using the runners shell
-      - name: Run a one-line script
-        run: echo Hello, world!
-
-      # Runs a set of commands using the runners shell
-      - name: Run a multi-line script
+  backend-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KAPPA_ENV: development
+      KAPPA_HOST: '127.0.0.1'
+      KAPPA_MOCK_MODE: 'true'
+      KAPPA_OPENAI_API_KEY: ''
+      KAPPA_ANTHROPIC_API_KEY: ''
+      OPENAI_API_KEY: ''
+      ANTHROPIC_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Isolate test data
         run: |
-          echo Add other actions to build,
-          echo test, and deploy your project.
-           
-        
-         - name: Cache
-  uses: actions/cache@v4.2.4
-  with:
-    # A list of files, directories, and wildcard patterns to cache and restore
-    path: 
-    # An explicit key for restoring and saving the cache
-    key: 
-    # An ordered multiline string listing the prefix-matched keys, that are used for restoring stale cache if no cache hit occurred for key. Note `cache-hit` returns false in this case.
-    restore-keys: # optional
-    # The chunk size used to split up large files during upload, in bytes
-    upload-chunk-size: # optional
-    # An optional boolean when enabled, allows windows runners to save or restore caches that can be restored or saved respectively on other platforms
-    enableCrossOsArchive: # optional, default is false
-    # Fail the workflow if cache entry is not found
-    fail-on-cache-miss: # optional, default is false
-    # Check if a cache entry exists for the given input(s) (key, restore-keys) without downloading the cache
-    lookup-only: # optional, default is false
-    # Run the post step to save the cache even if another step before fails
-    save-always: # optional, default is false
-          
-  
+          echo "KAPPA_KB_PATH=$RUNNER_TEMP/terra-sprint02/kb.db" >> "$GITHUB_ENV"
+          echo "KAPPA_MEMORY_PATH=$RUNNER_TEMP/terra-sprint02/memory.jsonld" >> "$GITHUB_ENV"
+          echo "KAPPA_AUDIT_PATH=$RUNNER_TEMP/terra-sprint02/audit.jsonl" >> "$GITHUB_ENV"
+      - name: Minimal MRV dependencies
+        id: mrvdeps
+        run: python -m pip install pytest
+      - name: MRV-TEST-001
+        if: always() && steps.mrvdeps.outcome == 'success'
+        run: python -m pytest kappa/tests/test_mrv_001.py -q
+      - name: Backend dependencies
+        id: backenddeps
+        if: always()
+        run: python -m pip install -r requirements.txt -r kappa/requirements.txt
+      - name: Python regression suite
+        if: always() && steps.backenddeps.outcome == 'success'
+        run: python -m pytest kappa/tests/ tests/ -q
+      - name: Python dependency audit
+        if: always() && steps.backenddeps.outcome == 'success'
+        run: |
+          python -m pip check
+          python -m pip install pip-audit
+          python -m pip_audit

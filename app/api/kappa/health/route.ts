@@ -9,10 +9,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
+  if (process.env.NODE_ENV !== 'development' || process.env.NEXT_PUBLIC_KAPPA_ENABLED === 'false') {
+    return NextResponse.json({ error: 'Kappa is disabled' }, { status: 404 });
+  }
   try {
-    const kappaUrl = process.env.NEXT_PUBLIC_KAPPA_API_URL || "http://localhost:8000";
+    const kappaUrl = process.env.KAPPA_INTERNAL_URL || 'http://localhost:8000';
     const response = await fetch(`${kappaUrl}/api/kappa/health`, {
       method: "GET",
+      signal: AbortSignal.timeout(5000),
       headers: {
         "Content-Type": "application/json",
       },
@@ -38,7 +42,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         error: "Kappa backend unreachable",
-        details: error instanceof Error ? error.message : "Unknown error",
         timestamp: new Date().toISOString(),
       },
       { status: 503 }

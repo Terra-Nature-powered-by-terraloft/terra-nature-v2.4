@@ -1,11 +1,12 @@
 import { createHash } from 'crypto';
-import { MetricSample, JsonlRecord } from './types';
+import type { MetricSample, JsonlRecord } from './types';
+import { canonicalDemoPayload } from './demo-proof';
 
 /**
  * Deterministic-style mock data generator with controlled noise and plausible baselines
  */
 
-const DEVICE_ID = 'asic-rack-01';
+const DEVICE_ID = 'demo-asic-rack-01';
 const BASE_ENERGY_KWH = 12.5; // Base energy consumption
 const BASE_HEAT_KWH = 8.3;    // Base heat generation
 
@@ -40,6 +41,7 @@ export function sample(): MetricSample {
   return {
     timestamp,
     device_id: DEVICE_ID,
+    data_origin: 'simulation',
     energy_kWh: Math.round(energy_kWh * 1000) / 1000, // Round to 3 decimal places
     heat_kWh: Math.round(heat_kWh * 1000) / 1000,
     Pel_kW: Math.round(Pel_kW * 1000) / 1000
@@ -65,8 +67,8 @@ export function jsonl(minutesAgo: number = 0): JsonlRecord {
   const energy_kWh = BASE_ENERGY_KWH * (1 + energyVariation);
   const heat_kWh = BASE_HEAT_KWH * (1 + heatVariation);
   
-  // Create canonical payload string for hash generation
-  const canonicalPayload = `${timestamp}|device:${DEVICE_ID}|${energy_kWh}|${heat_kWh}`;
+  // Hash exactly the rounded, exported values, not the hidden raw values.
+  const canonicalPayload = canonicalDemoPayload(timestamp, DEVICE_ID, energy_kWh, heat_kWh);
   const proof_id = createHash('sha256').update(canonicalPayload).digest('hex');
   
   return {
@@ -74,6 +76,8 @@ export function jsonl(minutesAgo: number = 0): JsonlRecord {
     device: DEVICE_ID,
     energy_kWh: Math.round(energy_kWh * 1000) / 1000,
     heat_kWh: Math.round(heat_kWh * 1000) / 1000,
+    data_origin: 'simulation',
+    hash_scheme: 'terra-demo-v1',
     proof_id
   };
 }

@@ -8,9 +8,9 @@ export function DashboardPreview() {
       <div className="container">
         <ScrollReveal variant="slide-up">
           <div className="section-header">
-            <div className="section-eyebrow stats-eyebrow">Platform Preview</div>
+            <div className="section-eyebrow stats-eyebrow">Platform Preview — Simulation</div>
             <h2 className="section-title">
-              Ihre Daten. <span className="gradient-text-neon">In Echtzeit.</span>
+              Ihre Daten. <span className="gradient-text-neon">Als Demo-Vorschau.</span>
             </h2>
           </div>
         </ScrollReveal>

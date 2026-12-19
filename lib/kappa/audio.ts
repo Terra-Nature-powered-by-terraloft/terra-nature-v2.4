@@ -52,7 +52,7 @@ export class AudioRecorder {
       }
 
       // Request microphone access
-      this.mediaStream = await getUserMedia({
+      this.mediaStream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
           noiseSuppression: true,
@@ -76,7 +76,7 @@ export class AudioRecorder {
       });
 
       this.mediaRecorder.addEventListener('error', (e) => {
-        const error = new Error(`Recording error: ${e.error}`);
+        const error = new Error(`Recording error: ${e.type}`);
         this.options.onRecordingError?.(error);
       });
 

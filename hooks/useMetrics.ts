@@ -38,7 +38,7 @@ export function useMetrics(): MetricsHookState {
   }, []);
 
   // Function to establish SSE connection
-  const connectToStream = useCallback(() => {
+  const connectToStream = useCallback((): void => {
     if (eventSourceRef.current) {
       eventSourceRef.current.close();
     }
@@ -47,6 +47,26 @@ export function useMetrics(): MetricsHookState {
       clearTimeout(retryTimeoutRef.current);
       retryTimeoutRef.current = null;
     }
+
+    const scheduleReconnect = () => {
+      if (!isComponentMounted.current) {
+        return;
+      }
+
+      if (retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+      }
+
+      const attempt = retryAttemptsRef.current;
+      const delay = Math.min(30000, 1000 * Math.pow(2, attempt));
+      retryAttemptsRef.current = attempt + 1;
+
+      retryTimeoutRef.current = setTimeout(() => {
+        if (isComponentMounted.current) {
+          connectToStream();
+        }
+      }, delay);
+    };
 
     try {
       const eventSource = new EventSource('/api/stream');
@@ -58,26 +78,6 @@ export function useMetrics(): MetricsHookState {
           clearTimeout(retryTimeoutRef.current);
           retryTimeoutRef.current = null;
         }
-      };
-
-      const scheduleReconnect = () => {
-        if (!isComponentMounted.current) {
-          return;
-        }
-
-        if (retryTimeoutRef.current) {
-          clearTimeout(retryTimeoutRef.current);
-        }
-
-        const attempt = retryAttemptsRef.current;
-        const delay = Math.min(30000, 1000 * Math.pow(2, attempt));
-        retryAttemptsRef.current = attempt + 1;
-
-        retryTimeoutRef.current = setTimeout(() => {
-          if (isComponentMounted.current) {
-            connectToStream();
-          }
-        }, delay);
       };
 
       eventSource.onopen = () => {

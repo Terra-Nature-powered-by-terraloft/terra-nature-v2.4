@@ -42,7 +42,7 @@ export default function TerraNatureDashboardV2Live() {
           fontSize: '28px',
           fontWeight: '600'
         }}>
-          Terra Nature Dashboard V2 - Live Mode
+          Terra Nature Dashboard V2 — SIMULATION (keine realen Messdaten)
         </h1>
         
         {/* Live Status Indicator */}
@@ -62,7 +62,7 @@ export default function TerraNatureDashboardV2Live() {
             fontWeight: '500',
             color: connected ? '#22c55e' : '#ef4444'
           }}>
-            {connected ? 'LIVE' : 'DISCONNECTED'}
+            {connected ? 'SIMULATION STREAM' : 'DISCONNECTED'}
           </span>
           {connected && (
             <button
@@ -262,7 +262,7 @@ export default function TerraNatureDashboardV2Live() {
           fontSize: '18px',
           fontWeight: '600'
         }}>
-          Export Historical Data (24 Hours)
+          Export Synthetic Data (24 Hours)
         </h3>
         <div style={{ 
           display: 'flex', 

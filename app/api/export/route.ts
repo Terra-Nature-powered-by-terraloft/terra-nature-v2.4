@@ -45,9 +45,9 @@ export async function GET(request: NextRequest) {
     
     if (format === 'csv') {
       // Generate CSV with header
-      const csvHeader = 'timestamp,device,energy_kWh,heat_kWh,proof_id';
+      const csvHeader = 'timestamp,device,energy_kWh,heat_kWh,proof_id,data_origin,hash_scheme';
       const csvRows = records.map(record => 
-        `${record.ts},${record.device},${record.energy_kWh},${record.heat_kWh},${record.proof_id}`
+        `${record.ts},${record.device},${record.energy_kWh},${record.heat_kWh},${record.proof_id},${record.data_origin},${record.hash_scheme}`
       );
       const csvContent = [csvHeader, ...csvRows].join('\n') + '\n';
       
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
         status: 200,
         headers: {
           'Content-Type': 'text/csv',
-          'Content-Disposition': `attachment; filename="terra-nature-metrics-${minutes}min.csv"`,
+          'Content-Disposition': `attachment; filename="terra-nature-SIMULATION-${minutes}min.csv"`,
           'Cache-Control': 'no-store'
         }
       });
@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
         status: 200,
         headers: {
           'Content-Type': 'application/jsonl',
-          'Content-Disposition': `attachment; filename="terra-nature-metrics-${minutes}min.jsonl"`,
+          'Content-Disposition': `attachment; filename="terra-nature-SIMULATION-${minutes}min.jsonl"`,
           'Cache-Control': 'no-store'
         }
       });

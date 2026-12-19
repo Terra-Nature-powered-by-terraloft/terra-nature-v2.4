@@ -22,6 +22,12 @@ export async function GET(request: NextRequest) {
   const encoder = new TextEncoder();
   let isConnected = true;
   let timeoutId: NodeJS.Timeout;
+  let intervalId: NodeJS.Timeout;
+  const stop = () => {
+    isConnected = false;
+    clearInterval(intervalId);
+    clearTimeout(timeoutId);
+  };
 
   const stream = new ReadableStream({
     start(controller) {
@@ -45,13 +51,12 @@ export async function GET(request: NextRequest) {
       };
 
       // Send metrics every second
-      const intervalId = setInterval(sendMetric, 1000);
+      intervalId = setInterval(sendMetric, 1000);
 
       // Set idle timeout (120 seconds)
       timeoutId = setTimeout(() => {
         if (isConnected) {
-          isConnected = false;
-          clearInterval(intervalId);
+          stop();
           
           // Send close message
           const closeData = `data: ${JSON.stringify({ type: 'close', reason: 'idle_timeout' })}\n\n`;
@@ -62,9 +67,7 @@ export async function GET(request: NextRequest) {
 
       // Handle client disconnect
       request.signal.addEventListener('abort', () => {
-        isConnected = false;
-        clearInterval(intervalId);
-        clearTimeout(timeoutId);
+        stop();
         
         try {
           controller.close();
@@ -75,8 +78,7 @@ export async function GET(request: NextRequest) {
     },
 
     cancel() {
-      isConnected = false;
-      clearTimeout(timeoutId);
+      stop();
     }
   });
 

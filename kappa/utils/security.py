@@ -61,8 +61,11 @@ class JWTManager:
             (valid: bool, user_id: Optional[str])
         """
         try:
-            payload = jwt.decode(token, self.secret, algorithms=[self.algorithm])
+            payload = jwt.decode(token, self.secret, algorithms=[self.algorithm],
+                                 options={"require": ["exp", "iat", "user_id", "type"]})
             user_id = payload.get("user_id")
+            if payload.get("type") != "access" or not isinstance(user_id, str) or not user_id:
+                return False, None
             logger.info("jwt_token_verified", user_id=user_id)
             return True, user_id
 
@@ -262,8 +265,8 @@ class SecurityManager:
 
         # 4. Token validieren falls vorhanden
         if token:
-            valid, _ = self.jwt_manager.verify_token(token)
-            if not valid:
+            valid, token_user = self.jwt_manager.verify_token(token)
+            if not valid or token_user != user_id:
                 return False, "Ungültiger Token"
 
         return True, None
