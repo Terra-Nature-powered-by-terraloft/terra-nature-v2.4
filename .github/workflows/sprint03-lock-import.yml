@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 2
       - uses: actions/download-artifact@v4
         with:
           name: sprint03-npm-lock
@@ -34,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "3b4f75aa58d7b93189d2ea53604379701a8b5996"
+          test "$(git rev-parse HEAD^)" = "f87e7c642b0edde89934becec03104867e9f6ca4"
           test "$(git ls-remote origin refs/heads/terra-render-staging | cut -f1)" = "$GITHUB_SHA"
           printf '%s  %s\n' '4da8cc29cdb531f93e747eb108d50fe1a719c971c3b876e37ef605ea9f890abf' "$RUNNER_TEMP/sprint03-npm/package-lock.json" | sha256sum --check
           printf '%s  %s\n' 'e8e3e97cde2d6996cc803f8f985f26c9ddf7144206a8e95e5c813ae5120769e5' "$RUNNER_TEMP/sprint03-python/sprint03-python-lock.txt" | sha256sum --check
