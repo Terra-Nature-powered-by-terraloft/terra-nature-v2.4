@@ -63,3 +63,27 @@ def test_s04_audit_appends_and_retains_prior_bytes(tmp_path, monkeypatch):
     assert records[1]['approval_level'] == 'not_validated'
     assert 'synthetic private input' not in path.read_text()
     assert AuditLogger(str(path)).get_recent_events(2) == records
+
+
+def test_s04_audit_endpoint_returns_exact_local_evidence(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from kappa.main import app
+
+    path = tmp_path / 'api-evidence.jsonl'
+    monkeypatch.setattr(config, 'environment', 'development')
+    monkeypatch.setattr(config, 'enable_audit', True)
+    monkeypatch.setattr(config, 'audit_path', str(path))
+    logger = AuditLogger(str(path))
+    logger.log_query('synthetic query', 'default', 'demo')
+    logger.log_validation('synthetic statement', ['mrv'], {'approved': False, 'level': 'not_validated'}, 'demo')
+    with TestClient(app) as client:
+        response = client.get('/api/kappa/audit-log?limit=1')
+        assert response.status_code == 200
+        records = response.json()
+        assert len(records) == 1
+        assert records[0]['user'] == 'demo'
+        assert records[0]['event_type'] == 'validation'
+        assert records[0]['approved'] is False
+        assert records[0]['approval_level'] == 'not_validated'
+        monkeypatch.setattr(config, 'environment', 'production')
+        assert client.get('/api/kappa/audit-log').status_code == 503

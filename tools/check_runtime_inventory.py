@@ -28,4 +28,23 @@ for row in rows:
     if any(ref not in tracked or not ref.startswith(("tests/", "kappa/tests/")) for ref in refs):
         raise SystemExit(f"Missing test reference: {row['path']}")
 print(f"Runtime inventory: {len(rows)} tracked files; evidence mapping {dict(sorted(Counter(r['candidate_evidence_type'] for r in rows).items()))}")
-print("42-function requirements baseline: OPEN (no canonical list); no module completion inferred.")
+with (ROOT / "docs/validation/terranode-functional-registry.tsv").open(encoding="utf-8", newline="") as handle:
+    modules = list(csv.DictReader(handle, delimiter="\t"))
+ids = [r["id"] for r in modules]
+if ids != [f"M{i:02}" for i in range(1, 43)]:
+    raise SystemExit("Functional registry must contain ordered unique M01-M42")
+if set(r["group"] for r in modules) != set("ABCDEFGHIJKL") or len(set(r["name"] for r in modules)) != 42:
+    raise SystemExit("Functional registry groups or names inconsistent")
+for row in modules:
+    paths = row["source_paths_or_related_code"].split(";") if row["source_paths_or_related_code"] else []
+    tests = row["test_sources"].split(";") if row["test_sources"] else []
+    if not all(row[k].strip() for k in ("name", "group_name", "requirement_summary", "remaining_acceptance_or_test")):
+        raise SystemExit(f"Missing requirements/evidence boundary: {row['id']}")
+    if not set(paths) <= expected or any(t not in tracked or not t.startswith(("kappa/tests/", "tests/")) for t in tests):
+        raise SystemExit(f"Unknown code or test reference: {row['id']}")
+    if row["status"] not in {"executable_demo_local", "partial", "not_demonstrated"}:
+        raise SystemExit(f"Invalid functional status: {row['id']}")
+    if row["status"] == "executable_demo_local" and (not paths or not tests):
+        raise SystemExit(f"No candidate functional evidence: {row['id']}")
+print(f"Historical functional registry: {len(modules)} entries; mapped labels {dict(sorted(Counter(r['status'] for r in modules).items()))}")
+print("Reconstructed historical requirements pending owner review. Registry check is structural, not functional/field validation.")

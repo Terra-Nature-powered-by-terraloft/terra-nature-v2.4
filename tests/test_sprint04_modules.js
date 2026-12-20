@@ -103,3 +103,12 @@ test('S04: export uses a single time anchor and contiguous records, bounded to 1
     assert.equal(row.proof_id, createHash('sha256').update(independent).digest('hex'));
   }
 });
+
+test('S04: anomaly rules detect high power and zero heat relative to same-device history', () => {
+  const anomalies = bridge.checkMetricAnomalies(metric({Pel_kW: 8, heat_kWh: 0}), [metric(), metric()]);
+  assert.equal(anomalies.length, 2);
+  assert.match(anomalies[0], /150%/);
+  assert.match(anomalies[1], /Wärmeerzeugung liegt bei null/);
+  assert.deepEqual(bridge.checkMetricAnomalies(metric(), [metric(),metric()]), []);
+  assert.match(bridge.checkMetricAnomalies(metric(), [metric({device_id: 'other'})])[0], /nicht vergleichbare/);
+});
