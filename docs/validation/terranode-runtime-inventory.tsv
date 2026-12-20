@@ -1,0 +1,60 @@
+path	implemented_behavior	candidate_evidence_type	test_sources
+app/api/export/route.ts	Synthetic historical CSV/JSONL export	targeted	tests/test_sprint01_demo.js;tests/test_sprint04_modules.js;tests/smoke_sprint01.mjs
+app/api/healthz/route.ts	Minimal Next liveness	targeted	tests/smoke_sprint01.mjs
+app/api/kappa/health/route.ts	Kappa health proxy; production denied	targeted	tests/smoke_sprint01.mjs
+app/api/metrics/route.ts	Synthetic metrics snapshot	targeted	tests/smoke_sprint01.mjs
+app/api/stream/route.ts	Synthetic SSE and timer cancellation	targeted	tests/test_sprint01_demo.js;tests/smoke_sprint01.mjs
+app/dashboard/page.tsx	Dashboard page route	targeted	tests/smoke_sprint01.mjs
+app/kappa-ui/hooks/useKappaOrb.ts	Kappa React hook, disabled externally	static_only	tests/kappa/test_phase7_ui_integration.py
+app/kappa-ui/page.tsx	Kappa UI; production route denied	targeted	tests/smoke_sprint01.mjs
+app/layout.tsx	Root layout/fonts	static_only	tests/test_dashboard_integrations.js
+app/page.tsx	Landingpage composition	no_target	
+components/KappaOrbWidget.tsx	Kappa orb React controls, disabled externally	static_only	tests/kappa/test_phase7_ui_integration.py
+components/TerraNatureDashboardV2Live.tsx	Synthetic dashboard rendering	indirect	tests/smoke_sprint01.mjs
+components/landing/BrandPillars.tsx	Landing brand pillars	no_target	
+components/landing/CTA.tsx	Landing call to action	no_target	
+components/landing/DashboardPreview.tsx	Landing dashboard preview; synthetic	no_target	
+components/landing/Features.tsx	Landing feature cards	no_target	
+components/landing/Footer.tsx	Landing footer	no_target	
+components/landing/Hero.tsx	Landing hero	no_target	
+components/landing/Navigation.tsx	Landing navigation	no_target	
+components/landing/ProblemSolution.tsx	Landing problem/solution	no_target	
+components/landing/ProcessFlow.tsx	Landing process visualization	no_target	
+components/landing/ScrollReveal.tsx	Landing scroll wrapper	no_target	
+components/landing/Stats.tsx	Landing statistics	no_target	
+components/landing/Team.tsx	Landing team profiles	no_target	
+components/landing/UseCases.tsx	Landing use cases	no_target	
+hooks/useCounter.ts	Animated counter hook	no_target	
+hooks/useMetrics.ts	React metrics fetch, reconnect	no_target	
+hooks/useParallax.ts	Parallax hook	no_target	
+hooks/usePrefersReducedMotion.ts	Reduced-motion hook	no_target	
+hooks/useScrollReveal.ts	Scroll reveal hook	no_target	
+kappa/api/models.py	API request/response data models	indirect	kappa/tests/test_api.py
+kappa/api/routes.py	Kappa FastAPI routes; local only	targeted	kappa/tests/test_api.py;kappa/tests/test_validator_fail_closed.py
+kappa/config.py	Environment configuration	indirect	kappa/tests/test_sprint01_security_integration.py
+kappa/core/engine.py	Kappa query and validation orchestration	targeted	kappa/tests/test_engine.py
+kappa/core/knowledge_base.py	SQLite knowledge base	targeted	kappa/tests/test_knowledge_base.py
+kappa/core/memory.py	Local JSON-LD project memory	targeted	kappa/tests/test_memory.py
+kappa/main.py	FastAPI application; production denied	targeted	kappa/tests/test_sprint01_security_integration.py;kappa/tests/test_api.py
+kappa/services/expert_validator.py	Expert heuristic/mock and fail-closed paths	targeted	kappa/tests/test_expert_validator.py;kappa/tests/test_validator_fail_closed.py
+kappa/services/mrv.py	MRV text heuristics, not regulatory verification	targeted	kappa/tests/test_expert_validator.py;kappa/tests/test_engine.py
+kappa/services/net_energy.py	Signed interval-average electrical net energy	targeted	kappa/tests/test_mrv_001.py;kappa/tests/test_sprint04_modules.py
+kappa/services/speech.py	Speech stub/local tests, no live provider	targeted	kappa/tests/test_speech.py
+kappa/services/vision.py	Vision stub/local tests, no live provider	targeted	kappa/tests/test_vision.py
+kappa/utils/audit.py	Local JSONL audit log, append behavior	targeted	kappa/tests/test_security.py;kappa/tests/test_sprint04_modules.py
+kappa/utils/database.py	SQLite schema/storage	indirect	kappa/tests/test_knowledge_base.py
+kappa/utils/deployment_guard.py	Kappa deployment guard	targeted	kappa/tests/test_deployment_guard.py;kappa/tests/test_sprint01_security_integration.py
+kappa/utils/logging.py	Structured logging and secondary audit helper	indirect	kappa/tests/test_security.py
+kappa/utils/security.py	JWT, validation and rate limits	targeted	kappa/tests/test_security.py;kappa/tests/test_sprint01_security_integration.py
+lib/animation-config.ts	Animation constants	no_target	
+lib/demo-proof.ts	Demo canonical payload, no signature	targeted	tests/test_sprint01_demo.js;tests/test_sprint04_modules.js
+lib/kappa/audio.ts	Browser audio helpers	no_target	
+lib/kappa/client.ts	Kappa HTTP client; production denial	targeted	tests/test_sprint01_demo.js
+lib/kappa/config.ts	Client config	no_target	
+lib/kappa/integration/dashboard-integration.tsx	Dormant Kappa dashboard widget	static_only	tests/kappa/test_phase7_ui_integration.py
+lib/kappa/integration/terra-metrics-bridge.ts	Demo metrics context/ratio/trend helpers; not live	targeted	tests/test_sprint04_modules.js
+lib/kappa/types.ts	Kappa TypeScript declarations	compile_only	
+lib/kappa/vision.ts	Browser image helpers; screenshot fail-closed	targeted	tests/test_sprint01_demo.js
+lib/mock.ts	Synthetic generator and demo record hashing	targeted	tests/test_sprint01_demo.js;tests/test_sprint04_modules.js
+lib/types.ts	Metrics TypeScript declarations	compile_only	
+lib/websocket.js	Simulated WebSocket client	targeted	tests/test_lib_websocket.js

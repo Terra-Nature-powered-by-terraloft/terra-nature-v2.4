@@ -84,12 +84,15 @@ jobs:
           "$RUNNER_TEMP/terra-ci-venv/bin/python" -m pip install --upgrade 'pip==26.2.0'
           "$RUNNER_TEMP/terra-ci-venv/bin/python" -m pip install 'setuptools==84.2.1' -r requirements.txt -r kappa/requirements.txt -r kappa/requirements-ci.lock.txt
           "$RUNNER_TEMP/terra-ci-venv/bin/python" -m pip check
+      - name: Runtime inventory consistency (not functional validation)
+        if: always() && steps.backenddeps.outcome == 'success'
+        run: python tools/check_runtime_inventory.py
       - name: MRV-TEST-001
         if: always() && steps.backenddeps.outcome == 'success'
         run: python -m pytest kappa/tests/test_mrv_001.py -q
       - name: Python regression suite
         if: always() && steps.backenddeps.outcome == 'success'
-        run: python -m pytest kappa/tests/ tests/ -q
+        run: python -m pytest kappa/tests/ tests/ -v --tb=short
       - name: Python dependency audit
         if: always() && steps.backenddeps.outcome == 'success'
         run: |

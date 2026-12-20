@@ -36,8 +36,9 @@ export async function GET(request: NextRequest) {
     
     // Generate historical data
     const records = [];
+    const referenceTime = new Date();
     for (let i = 0; i < minutes; i++) {
-      records.push(jsonl(i));
+      records.push(jsonl(i, referenceTime));
     }
     
     // Sort by timestamp ascending (oldest first)

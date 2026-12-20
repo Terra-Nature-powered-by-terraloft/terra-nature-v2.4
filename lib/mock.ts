@@ -51,12 +51,9 @@ export function sample(): MetricSample {
 /**
  * Generate JSONL record with SHA-256 proof hash for minute-resolution data
  */
-export function jsonl(minutesAgo: number = 0): JsonlRecord {
-  const now = new Date();
-  now.setMinutes(now.getMinutes() - minutesAgo);
-  // Round to nearest minute
-  now.setSeconds(0);
-  now.setMilliseconds(0);
+export function jsonl(minutesAgo: number = 0, referenceTime: Date = new Date()): JsonlRecord {
+  // Use one UTC epoch-minute anchor for an entire export; avoid local DST arithmetic.
+  const now = new Date(Math.floor(referenceTime.getTime() / 60000) * 60000 - minutesAgo * 60000);
   
   const timestamp = now.toISOString();
   

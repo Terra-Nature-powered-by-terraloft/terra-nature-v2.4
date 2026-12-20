@@ -1,9 +1,7 @@
 /**
- * Terra Metrics Bridge - Integration between Terra Dashboard and Kappa
- * Provides real-time metric context to Kappa Expert Engine
+ * Context for the unverified dashboard demo. No real CO2 or plant efficiency claim.
  */
-
-import { MetricSample } from '@/lib/types';
+import type { MetricSample } from '@/lib/types';
 
 export interface TerrametricContext {
   current_energy_kWh: number;
@@ -23,183 +21,96 @@ export interface MetricTrend {
   current: number;
   average: number;
   trend: 'increasing' | 'stable' | 'decreasing';
-  change_percent: number;
+  // A relative change from a zero baseline is undefined, never Infinity or zero.
+  change_percent: number | null;
 }
 
-/**
- * Extract contextual information from current metrics for Kappa queries
- */
+function validMetric(metric: MetricSample | null): metric is MetricSample {
+  return !!metric && [metric.energy_kWh, metric.heat_kWh, metric.Pel_kW]
+    .every(value => Number.isFinite(value) && value >= 0)
+    && typeof metric.device_id === 'string' && metric.device_id.trim().length > 0
+    && typeof metric.timestamp === 'string' && Number.isFinite(Date.parse(metric.timestamp));
+}
+const round = (value: number) => Number(value.toFixed(2));
+const average = (history: MetricSample[], getter: (m: MetricSample) => number) =>
+  history.reduce((sum, m) => sum + getter(m) / history.length, 0);
+
 export function extractMetricContext(metric: MetricSample | null): Partial<TerrametricContext> {
-  if (!metric) {
-    return {
-      status: 'error',
-    };
-  }
-
-  // CO₂ compensation calculation: roughly 0.4 kg CO₂ per kWh of energy
-  const co2_compensation_kg = metric.energy_kWh * 0.4;
-
-  // Efficiency: heat output / energy input
-  const efficiency_percent = metric.heat_kWh > 0 ? (metric.heat_kWh / metric.energy_kWh) * 100 : 0;
-
+  if (!validMetric(metric)) return { status: 'error' };
+  const efficiency = metric.energy_kWh > 0 ? (metric.heat_kWh / metric.energy_kWh) * 100 : NaN;
+  if (metric.energy_kWh > 0 && !Number.isFinite(efficiency)) return { status: 'error' };
   return {
     current_energy_kWh: metric.energy_kWh,
     current_heat_kWh: metric.heat_kWh,
     current_power_kW: metric.Pel_kW,
-    co2_compensation_kg: Math.round(co2_compensation_kg * 100) / 100,
-    efficiency_percent: Math.round(efficiency_percent * 100) / 100,
+    // Legacy property name. Demo arithmetic, not avoided emissions.
+    co2_compensation_kg: round(metric.energy_kWh * 0.4),
+    ...(Number.isFinite(efficiency) ? { efficiency_percent: round(efficiency) } : {}),
     device_id: metric.device_id,
     timestamp: metric.timestamp,
-    status: 'healthy',
+    status: metric.energy_kWh === 0 || efficiency > 100 ? 'degraded' : 'healthy',
   };
 }
 
-/**
- * Format metric context into natural language for Kappa queries
- */
 export function formatMetricContextForKappa(metric: MetricSample | null): string {
   const ctx = extractMetricContext(metric);
-
-  if (ctx.status === 'error') {
-    return 'Keine aktuellen Metriken verfügbar';
-  }
-
-  return `
-Terra Nature Demo-Metriken (${ctx.timestamp}); Herkunft nicht als reale Messung verifiziert:
-- Stromverbrauch: ${ctx.current_energy_kWh} kWh
-- Wärmeerzeugung: ${ctx.current_heat_kWh} kWh
-- Leistung: ${ctx.current_power_kW} kW
-- Effizienz: ${ctx.efficiency_percent}%
-- Rechnerischer CO₂-Demowert (kein MRV-Nachweis): ${ctx.co2_compensation_kg} kg
-- Gerät: ${ctx.device_id}
-  `.trim();
+  if (ctx.status === 'error') return 'Keine gültigen aktuellen Metriken verfügbar';
+  return [
+    `Terra Nature Demo-Metriken (${ctx.timestamp}); Herkunft nicht als reale Messung verifiziert:`,
+    `- Stromverbrauch: ${ctx.current_energy_kWh} kWh`,
+    `- Wärmeerzeugung: ${ctx.current_heat_kWh} kWh`,
+    `- Leistung: ${ctx.current_power_kW} kW`,
+    `- Demo-Verhältnis Wärme/Strom: ${ctx.efficiency_percent === undefined ? 'nicht bestimmbar' : ctx.efficiency_percent + '%'}`,
+    `- Rechnerischer CO₂-Demowert (kein MRV-Nachweis): ${ctx.co2_compensation_kg} kg`,
+    `- Gerät: ${ctx.device_id}`,
+  ].join('\n');
 }
 
-/**
- * Detect trends in metrics for contextual awareness
- */
-export function detectMetricTrends(
-  current: MetricSample | null,
-  history: MetricSample[]
-): MetricTrend[] {
-  const trends: MetricTrend[] = [];
-
-  if (!current || history.length === 0) {
-    return trends;
-  }
-
-  // Energy trend
-  const avgEnergy = history.reduce((sum, m) => sum + m.energy_kWh, 0) / history.length;
-  trends.push({
-    metric: 'energy',
-    current: current.energy_kWh,
-    average: avgEnergy,
-    trend: current.energy_kWh > avgEnergy ? 'increasing' : 'decreasing',
-    change_percent: ((current.energy_kWh - avgEnergy) / avgEnergy) * 100,
+export function detectMetricTrends(current: MetricSample | null, history: MetricSample[]): MetricTrend[] {
+  if (!validMetric(current) || !history.length || !history.every(validMetric)
+      || history.some(m => m.device_id !== current.device_id)) return [];
+  const metrics: [MetricTrend['metric'], (m: MetricSample) => number][] = [
+    ['energy', m => m.energy_kWh], ['heat', m => m.heat_kWh],
+    ['power', m => m.Pel_kW], ['co2', m => m.energy_kWh * 0.4],
+  ];
+  return metrics.flatMap(([metric, getter]): MetricTrend[] => {
+    const value = getter(current), avg = average(history, getter);
+    if (!Number.isFinite(avg)) return [];
+    const change = avg === 0 ? NaN : ((value - avg) / avg) * 100;
+    return [{
+      metric, current: value, average: avg,
+      trend: value === avg ? 'stable' : value > avg ? 'increasing' : 'decreasing',
+      change_percent: Number.isFinite(change) ? change : null,
+    }];
   });
-
-  // Heat trend
-  const avgHeat = history.reduce((sum, m) => sum + m.heat_kWh, 0) / history.length;
-  trends.push({
-    metric: 'heat',
-    current: current.heat_kWh,
-    average: avgHeat,
-    trend: current.heat_kWh > avgHeat ? 'increasing' : 'decreasing',
-    change_percent: ((current.heat_kWh - avgHeat) / avgHeat) * 100,
-  });
-
-  // Power trend
-  const avgPower = history.reduce((sum, m) => sum + m.Pel_kW, 0) / history.length;
-  trends.push({
-    metric: 'power',
-    current: current.Pel_kW,
-    average: avgPower,
-    trend: current.Pel_kW > avgPower ? 'increasing' : 'decreasing',
-    change_percent: ((current.Pel_kW - avgPower) / avgPower) * 100,
-  });
-
-  // CO₂ trend
-  const currentCO2 = current.energy_kWh * 0.4;
-  const avgCO2 = history.reduce((sum, m) => sum + m.energy_kWh * 0.4, 0) / history.length;
-  trends.push({
-    metric: 'co2',
-    current: currentCO2,
-    average: avgCO2,
-    trend: currentCO2 > avgCO2 ? 'increasing' : 'decreasing',
-    change_percent: ((currentCO2 - avgCO2) / avgCO2) * 100,
-  });
-
-  return trends;
 }
 
-/**
- * Check if metrics indicate anomalies
- */
 export function checkMetricAnomalies(metric: MetricSample, history: MetricSample[]): string[] {
+  if (!validMetric(metric) || !history.every(validMetric)
+      || history.some(m => m.device_id !== metric.device_id)) return ['Ungültige oder nicht vergleichbare Demo-Metriken'];
   const anomalies: string[] = [];
-
-  if (history.length < 2) {
-    return anomalies;
-  }
-
-  // Check for extreme power consumption
-  const avgPower = history.reduce((sum, m) => sum + m.Pel_kW, 0) / history.length;
-  if (metric.Pel_kW > avgPower * 1.5) {
-    anomalies.push('Leistungsverbrauch über 50% des Durchschnitts');
-  }
-
-  // Check for zero heat output
-  if (metric.heat_kWh === 0 && history.some((m) => m.heat_kWh > 0)) {
+  if (history.length >= 2 && metric.Pel_kW > average(history, m => m.Pel_kW) * 1.5)
+    anomalies.push('Leistungsverbrauch über 150% des Demo-Durchschnitts');
+  if (metric.heat_kWh === 0 && history.some(m => m.heat_kWh > 0))
     anomalies.push('Wärmeerzeugung liegt bei null');
-  }
-
-  // Check for zero energy consumption
-  if (metric.energy_kWh === 0) {
-    anomalies.push('Keine Stromzufuhr erkannt');
-  }
-
-  // Check for implausible efficiency (>100%)
-  const efficiency = (metric.heat_kWh / metric.energy_kWh) * 100;
-  if (efficiency > 100) {
-    anomalies.push('Effizienz über 100% - technisch unmöglich');
-  }
-
+  if (metric.energy_kWh === 0) anomalies.push('Keine Stromzufuhr erkannt; Verhältnis nicht bestimmbar');
+  else if (metric.heat_kWh > metric.energy_kWh)
+    anomalies.push('Demo-Verhältnis Wärme/Strom über 100%; Systemgrenzen prüfen');
   return anomalies;
 }
 
-/**
- * Generate a summary statement for Kappa validation
- */
 export function generateMetricStatement(metric: MetricSample, context: string = ''): string {
   const ctx = extractMetricContext(metric);
-  const efficiency = ctx.efficiency_percent || 0;
-
-  let statement = `SIMULATION / unbestätigte Daten: Das System produziert ${ctx.current_heat_kWh} kWh Wärme bei ${ctx.current_energy_kWh} kWh Stromverbrauch, was einer Effizienz von ${efficiency.toFixed(1)}% entspricht.`;
-
-  if (context) {
-    statement += ` Im Kontext: ${context}`;
-  }
-
-  return statement;
+  if (ctx.status === 'error') return 'SIMULATION / ungültige Daten: keine Aussage ableitbar.';
+  const ratio = ctx.efficiency_percent === undefined ? 'nicht bestimmbar' : ctx.efficiency_percent.toFixed(1) + '%';
+  return `SIMULATION / unbestätigte Daten: ${ctx.current_heat_kWh} kWh Wärme bei ${ctx.current_energy_kWh} kWh Stromverbrauch; Demo-Verhältnis ${ratio}.`
+    + (context ? ` Im Kontext: ${context}` : '');
 }
 
-/**
- * Extract expert mode recommendation based on metrics
- */
 export function recommendExpertMode(metric: MetricSample | null): string {
-  if (!metric) return 'default';
-
-  const efficiency = (metric.heat_kWh / metric.energy_kWh) * 100;
-
-  // Select mode based on metric characteristics
-  if (efficiency > 80) {
-    return 'cto'; // High efficiency = technical discussion
-  }
-
-  if (metric.energy_kWh > 100) {
-    return 'industrial'; // High energy consumption = industrial context
-  }
-
-  // Default to MRV for verification/compliance
+  const ctx = extractMetricContext(metric);
+  if (!validMetric(metric) || ctx.status === 'error' || ctx.efficiency_percent === undefined) return 'default';
+  if (ctx.efficiency_percent > 80) return 'cto';
+  if (metric.energy_kWh > 100) return 'industrial';
   return 'mrv';
 }
