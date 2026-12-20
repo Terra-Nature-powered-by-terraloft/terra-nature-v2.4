@@ -35,6 +35,14 @@ jobs:
         with:
           name: sprint03-npm-lock
           path: package-lock.json
+      - name: Commitlint compatibility
+        if: always() && steps.dependencies.outcome == 'success'
+        run: |
+          printf 'fix: validate security update\n' | npx --no-install commitlint
+          if printf 'invalid commit message\n' | npx --no-install commitlint; then
+            echo "Invalid commit message unexpectedly accepted"
+            exit 1
+          fi
       - name: Node regression tests
         if: always() && steps.dependencies.outcome == 'success'
         run: node --test tests/*.js
