@@ -81,6 +81,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/terra-ci-venv"
           echo "$RUNNER_TEMP/terra-ci-venv/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/terra-ci-venv/bin/python" -m pip install --upgrade 'pip==26.2.0'
           "$RUNNER_TEMP/terra-ci-venv/bin/python" -m pip install 'setuptools==84.2.1' -r requirements.txt -r kappa/requirements.txt -r kappa/requirements-ci.lock.txt
           "$RUNNER_TEMP/terra-ci-venv/bin/python" -m pip check
       - name: MRV-TEST-001

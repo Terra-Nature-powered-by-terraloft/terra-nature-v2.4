@@ -9,3 +9,5 @@ Imported artifacts (exact bytes):
 Python CI lock is a Linux/Python 3.11 environment snapshot, including audit and test dependencies. Setuptools 84.2.1 is explicitly installed because pip freeze omits it on Python 3.11. This is a version lock, not a hash-locked Python supply chain. Frontend uses npm ci without modifying the lock. Security audits are not waived and reflect advisory data at execution time.
 
 The original run reported 14 Node tests, 282 Python tests including 19 MRV tests, successful production build and HTTP smoke test, zero npm and Python audit findings. The locked environment requires a new successful run before final acceptance. No claim of physical plant measurement, complete 42-module validation or production deployment is made.
+
+The isolated venv initially exposed 12 audit entries for its bundled pip 24.0. CI now pins pip 26.2.0 as recommended by that audit; a fresh audit must confirm resolution.
