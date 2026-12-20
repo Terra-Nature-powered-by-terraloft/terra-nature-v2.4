@@ -26,15 +26,8 @@ jobs:
           node-version: '22'
       - id: dependencies
         run: |
-          npm install --package-lock-only --ignore-scripts
-          npm audit fix --package-lock-only --ignore-scripts || true
           npm ci
-      - name: Save candidate lockfile
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: sprint03-npm-lock
-          path: package-lock.json
+          git diff --exit-code -- package-lock.json
       - name: Commitlint compatibility
         if: always() && steps.dependencies.outcome == 'success'
         run: |
@@ -83,16 +76,16 @@ jobs:
           echo "KAPPA_KB_PATH=$RUNNER_TEMP/terra-sprint02/kb.db" >> "$GITHUB_ENV"
           echo "KAPPA_MEMORY_PATH=$RUNNER_TEMP/terra-sprint02/memory.jsonld" >> "$GITHUB_ENV"
           echo "KAPPA_AUDIT_PATH=$RUNNER_TEMP/terra-sprint02/audit.jsonl" >> "$GITHUB_ENV"
-      - name: Minimal MRV dependencies
-        id: mrvdeps
-        run: python -m pip install 'pytest>=9.0.3'
-      - name: MRV-TEST-001
-        if: always() && steps.mrvdeps.outcome == 'success'
-        run: python -m pytest kappa/tests/test_mrv_001.py -q
-      - name: Backend dependencies
+      - name: Backend dependencies (locked CI environment)
         id: backenddeps
-        if: always()
-        run: python -m pip install --upgrade 'setuptools>=84.1.0' -r requirements.txt -r kappa/requirements.txt
+        run: |
+          python -m venv "$RUNNER_TEMP/terra-ci-venv"
+          echo "$RUNNER_TEMP/terra-ci-venv/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/terra-ci-venv/bin/python" -m pip install 'setuptools==84.2.1' -r requirements.txt -r kappa/requirements.txt -r kappa/requirements-ci.lock.txt
+          "$RUNNER_TEMP/terra-ci-venv/bin/python" -m pip check
+      - name: MRV-TEST-001
+        if: always() && steps.backenddeps.outcome == 'success'
+        run: python -m pytest kappa/tests/test_mrv_001.py -q
       - name: Python regression suite
         if: always() && steps.backenddeps.outcome == 'success'
         run: python -m pytest kappa/tests/ tests/ -q
@@ -100,12 +93,4 @@ jobs:
         if: always() && steps.backenddeps.outcome == 'success'
         run: |
           python -m pip check
-          python -m pip install --upgrade pip-audit 'httpx2>=2.12.0' 'httpcore2>=2.10.0'
-          python -m pip freeze > sprint03-python-lock.txt
           python -m pip_audit
-      - name: Save candidate Python lock
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: sprint03-python-lock
-          path: sprint03-python-lock.txt
