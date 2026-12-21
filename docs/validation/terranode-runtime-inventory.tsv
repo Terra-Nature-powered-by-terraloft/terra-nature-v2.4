@@ -39,6 +39,7 @@ kappa/main.py	FastAPI application; production denied	targeted	kappa/tests/test_s
 kappa/services/expert_validator.py	Expert heuristic/mock and fail-closed paths	targeted	kappa/tests/test_expert_validator.py;kappa/tests/test_validator_fail_closed.py
 kappa/services/mrv.py	MRV text heuristics, not regulatory verification	targeted	kappa/tests/test_expert_validator.py;kappa/tests/test_engine.py
 kappa/services/net_energy.py	Signed interval-average electrical net energy	targeted	kappa/tests/test_mrv_001.py;kappa/tests/test_sprint04_modules.py
+kappa/services/orc_conversion.py	ORC gross and net electric power from transferred heat and a traceable bounded efficiency curve	targeted	kappa/tests/test_orc_conversion.py
 kappa/services/physical_energy.py	Steady-state gas mass flow, sensible thermal power and inlet Carnot limit	targeted	kappa/tests/test_physical_energy.py
 kappa/services/speech.py	Speech stub/local tests, no live provider	targeted	kappa/tests/test_speech.py
 kappa/services/vision.py	Vision stub/local tests, no live provider	targeted	kappa/tests/test_vision.py
