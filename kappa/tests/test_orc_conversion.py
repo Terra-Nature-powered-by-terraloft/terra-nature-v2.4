@@ -1,4 +1,4 @@
-"""Synthetic M10 checks. No site or manufacturer values are implied by this curve."""
+"""M10 checks with synthetic and FlexGeo laboratory reference data."""
 
 import unittest
 from dataclasses import replace
@@ -137,3 +137,39 @@ class TestOrcEfficiencyCurve(unittest.TestCase):
                 InletTemperatureRange(minimum, maximum)
         with self.assertRaisesRegex(ValueError, 'above the cold inlet range'):
             replace(CURVE, cold_inlet=InletTemperatureRange(300, 390))
+
+
+class TestFlexGeoOrcReference(unittest.TestCase):
+    def test_interpolates_at_held_out_flexgeo_operating_point(self):
+        # Ten-minute means at 110 °C, 7 bar evaporation and 460 rpm pump speed.
+        # Fit on 25 and 27 September. The 26 September output is held out.
+        low_heat, low_gross = 47.941746906292, 1.906539775
+        high_heat, high_gross = 57.888344025055, 1.950030973333
+        curve = OrcEfficiencyCurve(
+            equipment_id='FlexGeo TUM reversible test rig',
+            source_reference='doi:10.5281/zenodo.20830203, 2024-09-25 and 2024-09-27',
+            evidence='measured',
+            efficiency_basis='gross_electric',
+            hot_inlet=InletTemperatureRange(382.15, 384.15),
+            cold_inlet=InletTemperatureRange(309.15, 311.15),
+            points=(
+                OrcCurvePoint(low_heat, low_gross / low_heat),
+                OrcCurvePoint(high_heat, high_gross / high_heat),
+            ),
+        )
+        result = calculate_orc_power(
+            absorbed_heat_kw=52.281851798346,
+            auxiliary_electric_kw=0.297114571333,
+            hot_inlet_k=109.914363916667 + 273.15,
+            cold_inlet_k=37.226316666667 + 273.15,
+            curve=curve,
+        )
+        measured_gross_kw = 1.899170668333
+        measured_net_kw = 1.602056097
+        self.assertAlmostEqual(result.gross_electric_kw, 1.940394830504, places=9)
+        self.assertAlmostEqual(result.net_electric_kw, 1.643280259170, places=9)
+        self.assertAlmostEqual(
+            measured_gross_kw - result.auxiliary_electric_kw, measured_net_kw, places=9,
+        )
+        # Regression tolerance for this point, independent of metrological accuracy.
+        self.assertAlmostEqual(result.net_electric_kw, measured_net_kw, delta=0.05)
